@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodShare Connect | Reduce Wastage</title>
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS for Map View -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Icons via Phosphor -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="file:///C:/Users/abhin/Documents/hackathon/style.css">
+</head>
+<body>
+    <div id="app-container">
+        <!-- Navigation -->
+        <nav class="glass-nav">
+            <div class="nav-brand" onclick="app.navigate('home')">
+                <i class="ph ph-bowl-food"></i> FoodShare Connect
+            </div>
+            <div class="nav-links">
+                <button class="btn-text" onclick="app.navigate('home')">Home</button>
+                <button class="btn-text" onclick="app.navigate('donor-dashboard')" id="nav-donor-btn">Donor Portal</button>
+                <button class="btn-text" onclick="app.navigate('ngo-login')" id="nav-login-btn">NGO Portal</button>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main id="main-content">
+            <!-- Sections will be toggled by JS -->
+            <section id="view-home" class="view-section active">
+                <div class="hero">
+                    <div class="hero-content">
+                        <span class="badge">Community Driven</span>
+                        <h1>Turn surplus into<br><span class="text-gradient">smiles.</span></h1>
+                        <p>Connect excess food with NGOs seamlessly and safely. A small act makes a big difference in someone's life.</p>
+                        <div class="hero-actions">
+                            <button class="btn-primary btn-large" onclick="app.navigate('donor-dashboard')">
+                                Report Surplus Food <i class="ph ph-arrow-right"></i>
+                            </button>
+                            <div style="margin-top: 1.5rem;">
+                                <button class="btn-secondary" onclick="app.navigate('available-ngos')" style="background: var(--surface); color: var(--text-main); border: 1px solid var(--border-color); padding: 0.75rem 1.5rem; border-radius: 999px; box-shadow: var(--shadow-soft); font-weight: 500;">
+                                    <i class="ph-fill ph-users text-gradient" style="margin-right:0.5rem"></i> Available NGOs
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="hero-visual">
+                        <div class="glass-card mockup-card">
+                            <i class="ph-fill ph-hand-heart icon-large text-gradient"></i>
+                            <h3 id="hero-food-saved">1,204 KGs</h3>
+                            <p>Saved this month</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 4rem;">
+                    <button class="btn-text" onclick="app.navigate('admin')">
+                        <i class="ph ph-lock-key"></i> Admin Panel
+                    </button>
+                </div>
+            </section>
+
+            <!-- Other sections to be built -->
+            <section id="view-report" class="view-section">
+                <div class="form-container">
+                    <div class="glass-card">
+                        <h2>Report Surplus Food</h2>
+                        <p>We'll notify NGOs immediately once this form is submitted.</p>
+                        <form id="report-form" onsubmit="app.submitReport(event)">
+                            <div class="form-group">
+                                <label for="item-name">Food Item Name</label>
+                                <input type="text" id="item-name" required placeholder="e.g., Mixed Buffet Food">
+                            </div>
+                            <div class="form-group">
+                                <label for="quantity">Quantity</label>
+                                <input type="text" id="quantity" required placeholder="e.g., 50 plates or 10kg">
+                            </div>
+                            <div class="form-group">
+                                <label for="expiry-time">Expiry Time</label>
+                                <input type="datetime-local" id="expiry-time" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="pickup-address">Pickup Address</label>
+                                <textarea id="pickup-address" rows="2" required placeholder="Floor, Building, Street, Area"></textarea>
+                            </div>
+                            <div class="form-group location-group">
+                                <label>GPS Location</label>
+                                <div class="location-picker">
+                                    <input type="text" id="gps-coords" readonly required placeholder="Auto-filled via Give Location">
+                                    <button type="button" class="btn-primary form-loc-btn" onclick="app.requestLocation('report')">
+                                        <i class="ph ph-crosshair"></i> Give Location
+                                    </button>
+                                </div>
+                            </div>
+                            <input type="hidden" id="gps-lat">
+                            <input type="hidden" id="gps-lng">
+                            
+                            <button type="submit" class="btn-primary btn-large submit-btn">
+                                Submit Alert
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="view-ngo-login" class="view-section">
+                <div class="form-container">
+                    <div class="glass-card">
+                        <h2>NGO Portal Login</h2>
+                        <p>Access the real-time food alert dashboard.</p>
+                        <form id="login-form" onsubmit="app.handleLogin(event)">
+                            <div class="form-group">
+                                <label for="login-email">Registered Email</label>
+                                <input type="email" id="login-email" required placeholder="e.g., demo@hope.org">
+                            </div>
+                            <div class="form-group">
+                                <label for="login-password">Password</label>
+                                <input type="password" id="login-password" required placeholder="Enter password (demo: password123)">
+                            </div>
+                            <button type="submit" class="btn-primary btn-large submit-btn">
+                                <i class="ph ph-sign-in"></i> Secure Login
+                            </button>
+                            <p style="text-align: center; margin-top: 1rem;">
+                                New NGO? <a href="javascript:void(0)" onclick="app.navigate('ngo-register')" style="color:var(--primary)">Register Here</a>
+                            </p>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="view-ngo-register" class="view-section">
+                <div class="form-container">
+                    <div class="glass-card">
+                        <h2>NGO Registration</h2>
+                        <p>Join FoodShare Connect to claim surplus food.</p>
+                        <form id="register-form" onsubmit="app.handleRegister(event)">
+                            <div class="form-group">
+                                <label>NGO Name</label>
+                                <input type="text" id="reg-name" required placeholder="e.g., Hope Foundation">
+                            </div>
+                            <div class="form-group">
+                                <label>Email Interface</label>
+                                <input type="email" id="reg-email" required placeholder="Your Login Email">
+                            </div>
+                            <div class="form-group">
+                                <label>Password</label>
+                                <input type="password" id="reg-password" required placeholder="Create a password">
+                            </div>
+                            <div class="form-group">
+                                <label>Phone Number</label>
+                                <input type="text" id="reg-phone" required placeholder="Contact Number">
+                            </div>
+                            <div class="form-group location-group">
+                                <label>HQ Location (GPS)</label>
+                                <div class="location-picker">
+                                    <input type="text" id="reg-gps-coords" readonly required placeholder="Auto-filled via Give Location">
+                                    <button type="button" class="btn-primary form-loc-btn" onclick="app.requestLocation('reg')">
+                                        <i class="ph ph-crosshair"></i> Give Location
+                                    </button>
+                                </div>
+                            </div>
+                            <input type="hidden" id="reg-gps-lat">
+                            <input type="hidden" id="reg-gps-lng">
+                            
+                            <button type="submit" class="btn-primary btn-large submit-btn">
+                                Register NGO
+                            </button>
+                            <p style="text-align: center; margin-top: 1rem;">
+                                Already registered? <a href="javascript:void(0)" onclick="app.navigate('ngo-login')" style="color:var(--primary)">Login Here</a>
+                            </p>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="view-admin-login" class="view-section">
+                <div class="form-container">
+                    <div class="glass-card" style="border-color: var(--primary);">
+                        <h2 style="text-align:center;"><i class="ph ph-lock-key"></i> Admin Access</h2>
+                        <p style="text-align:center;">Restricted Area</p>
+                        <form id="admin-login-form" onsubmit="app.handleAdminLogin(event)">
+                            <div class="form-group">
+                                <label for="admin-user">Username</label>
+                                <input type="text" id="admin-user" required placeholder="Enter Username">
+                            </div>
+                            <div class="form-group">
+                                <label for="admin-pass">Password</label>
+                                <input type="password" id="admin-pass" required placeholder="Enter Password">
+                            </div>
+                            <button type="submit" class="btn-primary btn-large submit-btn">
+                                Authenticate Server
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-available-ngos" class="view-section">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>Available NGOs <span id="public-ngo-count" style="font-size: 1rem; color: white; background: var(--primary); padding: 4px 12px; border-radius: 999px; vertical-align: middle; margin-left: 10px; box-shadow: var(--shadow-soft);">0</span></h2>
+                        <p>Explore all the NGOs currently registered on our platform globally.</p>
+                    </div>
+                </div>
+                
+                <div class="dashboard-grid" style="grid-template-columns: 1fr;">
+                    <div class="map-container" style="height: 600px;">
+                        <div id="public-ngo-map" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-admin" class="view-section">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>Admin Dashboard</h2>
+                        <p id="admin-stats">Loading NGO statistics...</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <label style="font-size: 0.875rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Total Food Saved</label>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <input type="text" id="admin-food-saved" placeholder="e.g. 1,500 KGs" style="padding: 0.5rem; max-width: 150px; border-radius: 8px; border: 1px solid var(--border-color);">
+                            <button onclick="app.updateFoodSaved()" class="btn-primary" style="padding: 0.5rem 1rem; border-radius: 8px;">Save</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="view-donor-login" class="view-section">
+                <div class="form-container">
+                    <div class="glass-card">
+                        <h2>Donor / User Login</h2>
+                        <p>Sign in to report surplus and track your donations.</p>
+                        <form id="donor-login-form" onsubmit="app.handleDonorLogin(event)">
+                            <div class="form-group">
+                                <label for="donor-login-email">Email Address</label>
+                                <input type="email" id="donor-login-email" required placeholder="donor@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="donor-login-password">Password</label>
+                                <input type="password" id="donor-login-password" required placeholder="Enter password (demo: password123)">
+                            </div>
+                            <button type="submit" class="btn-primary btn-large submit-btn">
+                                Sign In
+                            </button>
+                            <p style="text-align: center; margin-top: 1rem;">
+                                New User? <a href="javascript:void(0)" onclick="app.navigate('donor-register')" style="color:var(--primary)">Register Here</a>
+                            </p>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="view-donor-register" class="view-section">
+                <div class="form-container">
+                    <div class="glass-card">
+                        <h2>Create Donor Account</h2>
+                        <p>Join us to start reducing food wastage today.</p>
+                        <form id="donor-register-form" onsubmit="app.handleDonorRegister(event)">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" id="donor-reg-name" required placeholder="John Doe">
+                            </div>
+                            <div class="form-group">
+                                <label>Email Address</label>
+                                <input type="email" id="donor-reg-email" required placeholder="donor@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label>Password</label>
+                                <input type="password" id="donor-reg-password" required placeholder="Create a password">
+                            </div>
+                            <div class="form-group">
+                                <label>Phone Number</label>
+                                <input type="text" id="donor-reg-phone" required placeholder="Your contact number">
+                            </div>
+                            <button type="submit" class="btn-primary btn-large submit-btn">
+                                Create Account
+                            </button>
+                            <p style="text-align: center; margin-top: 1rem;">
+                                Already have an account? <a href="javascript:void(0)" onclick="app.navigate('donor-login')" style="color:var(--primary)">Login Here</a>
+                            </p>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-donor-dashboard" class="view-section">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>Donor Dashboard</h2>
+                        <p>Welcome! Here are the surplus alerts you have reported.</p>
+                    </div>
+                    <div>
+                        <button class="btn-primary" onclick="app.navigate('report')" style="margin-right: 1rem;">
+                            + Report New Surplus
+                        </button>
+                        <button class="btn-text" onclick="app.navigate('profile')" style="margin-right: 1rem;">
+                            <i class="ph ph-user"></i> Profile Settings
+                        </button>
+                        <button class="btn-text btn-danger" onclick="app.handleLogout()">
+                            <i class="ph ph-sign-out"></i> Logout
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="dashboard-grid" style="grid-template-columns: 1fr;">
+                    <div class="alerts-list">
+                        <h3>Your Donation History</h3>
+                        <div id="donor-alerts-container" style="display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); padding-bottom: 2rem;">
+                            <!-- Alert cards injected here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="view-ngo-dashboard" class="view-section">
+                <div class="dashboard-header">
+                    <div>
+                        <h2>Surplus Food Map</h2>
+                        <p>Available alerts sorted by distance from your location</p>
+                    </div>
+                    <button class="btn-text btn-danger" onclick="app.handleLogout()">
+                        <i class="ph ph-sign-out"></i> Logout
+                    </button>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="map-container">
+                        <div id="map"></div>
+                    </div>
+                    <div class="alerts-list">
+                        <h3>Available Alerts</h3>
+                        <div id="alerts-container">
+                            <!-- Alert cards will be injected here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section id="view-profile" class="view-section">
+                <div class="form-container">
+                    <div class="glass-card">
+                        <h2>Profile Settings</h2>
+                        <form id="profile-form" onsubmit="app.handleProfileUpdate(event)">
+                            <div class="form-group">
+                                <label for="profile-name">Full Name / Organization Name</label>
+                                <input type="text" id="profile-name" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-email">Email Address</label>
+                                <input type="email" id="profile-email" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-phone">Phone Number</label>
+                                <input type="text" id="profile-phone" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-password">Password</label>
+                                <input type="text" id="profile-password" required>
+                            </div>
+                            <button type="submit" class="btn-primary btn-large submit-btn">
+                                Save Changes
+                            </button>
+                            <div style="text-align:center; margin-top:1rem;">
+                                <button type="button" class="btn-text" onclick="app.navigate(app.state.currentRole === 'ngo' ? 'ngo-dashboard' : 'donor-dashboard')">Go Back</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <!-- Toast Notification Area -->
+        <div id="toast-container"></div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="file:///C:/Users/abhin/Documents/hackathon/app.js"></script>
+</body>
+</html>
